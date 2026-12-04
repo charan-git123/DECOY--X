@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DECOY-X</title>
+<style>
+:root{--bg:#0d1520;--panel:#142030;--line:#223349;--tx:#dbe5ef;--mut:#8196ab;--c:#ff4d6a;--h:#ff9a3d;--m:#f2cf4b;--l:#4fa8d8;--ok:#4fd1a1}
+@media (prefers-color-scheme:light){:root{--bg:#eef2f6;--panel:#fff;--line:#d5dee8;--tx:#16222f;--mut:#5b6e82}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:700}h2{font-size:13px;margin:0 0 10px;color:var(--mut);font-weight:600}
+nav{display:flex;gap:4px;margin-left:12px}nav button{background:transparent;color:var(--mut);border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 12px}nav button.on{color:var(--tx);border-color:var(--h)}
+.right{margin-left:auto;display:flex;align-items:center;gap:12px;color:var(--mut)}.dot{width:8px;height:8px;border-radius:50%;background:var(--mut);display:inline-block}.dot.on{background:var(--ok)}
+button,select,input{font:inherit}button{background:var(--h);color:#1a1000;border:0;border-radius:6px;padding:7px 12px;font-weight:600;cursor:pointer}button.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--l);outline-offset:2px}
+input,select{background:transparent;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:7px}select option{color:#000}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:16px;padding:16px 24px}.tab{display:none}.tab.on{display:block}
+@media(max-width:900px){main{grid-template-columns:1fr}}.single{padding:16px 24px;max-width:1000px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;grid-column:1/-1}.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}.kpi b{display:block;font-size:28px}.kpi span{color:var(--mut)}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--mut);font-weight:600;padding:6px}td{padding:7px 6px;border-top:1px solid var(--line);word-break:break-word}
+tr.row{cursor:pointer}tr.row:hover{background:rgba(127,150,175,.1)}
+.sev{padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700;color:#10151c;white-space:nowrap}.Critical{background:var(--c)}.High{background:var(--h)}.Medium{background:var(--m)}.Low{background:var(--l)}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0}.bar i{display:block;height:10px;border-radius:3px}.bar span{min-width:60px;color:var(--mut)}
+.tl{display:flex;align-items:flex-end;gap:3px;height:70px}.tl div{flex:1;background:var(--l);border-radius:2px 2px 0 0;min-height:2px}
+pre{background:rgba(0,0,0,.25);padding:8px;border-radius:6px;overflow:auto;margin:6px 0;font-size:12px;white-space:pre-wrap;word-break:break-all}
+.step{padding:6px 8px;border-left:3px solid var(--line);margin:4px 0}.step.cur{border-color:var(--h);background:rgba(255,154,61,.08)}
+.rec{border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:8px}.acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut)}.empty{color:var(--mut);padding:10px 0}.chip{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:10px;margin:2px;font-size:12px}.chip.yes{border-color:var(--ok);color:var(--ok)}
+.profile{border:1px solid var(--line);border-radius:6px;padding:10px;margin:8px 0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style></head><body>
+<header><h1>DECOY-X</h1>
+<nav id="nav"><button data-t="monitor" class="on">Monitor</button><button data-t="tokens">Canary tokens</button><button data-t="identity">Identity deception</button><button data-t="fleet">Fleet and integrations</button></nav>
+<div class="right"><span id="who"></span><select id="scn" aria-label="Demo scenario"><option value="bot">Demo: automated bot</option><option value="operator">Demo: human operator</option></select><button id="sim" class="admin">Run safe demo</button>
+<span><span class="dot" id="dot"></span> <span id="live">connecting</span></span><button class="ghost" id="out">Sign out</button></div></header>
+
+<main id="t-monitor" class="tab on">
+<div class="kpis" id="kpis"></div>
+<section>
+ <div class="panel"><h2>Live event feed</h2><table><thead><tr><th>Time</th><th>Source</th><th>Asset</th><th>Type</th><th>Score</th><th>Severity</th></tr></thead><tbody id="feed"></tbody></table>
+ <div class="empty" id="feedEmpty">No events yet. Run the safe demo or visit the decoy on port 8080.</div></div>
+ <div class="panel" id="detail"><h2>Incident detail</h2><div class="empty">Select an event to see the attacker profile, intel, score breakdown and session replay.</div></div>
+</section>
+<aside>
+ <div class="panel"><h2>Block recommendations (administrator review)</h2><div id="recs"></div></div>
+ <div class="panel"><h2>Severity</h2><div id="sev"></div></div>
+ <div class="panel"><h2>Events per minute</h2><div class="tl" id="tl"></div></div>
+ <div class="panel"><h2>Top sources</h2><div id="top"></div></div>
+</aside></main>
+
+<div id="t-tokens" class="tab single"><div class="panel"><h2>Generate a canary token</h2>
+ <div class="acts"><select id="tk"><option value="web">Web beacon URL</option><option value="apikey">Fake API key</option><option value="docx">Word document</option><option value="pdf">PDF</option></select>
+ <input id="tl2" placeholder="Label, e.g. Q4 finance review" size="30" maxlength="80"><button class="admin" id="tmake">Create</button></div>
+ <p class="mut">Word and PDF tokens phone home when opened, but Protected View or a reader prompt may block that. Web and API-key tokens are the most reliable. Set PUBLIC_BASE_URL to an address reachable from outside your network.</p></div>
+ <div class="panel"><h2>Your tokens</h2><table><thead><tr><th>Label</th><th>Kind</th><th>Hits</th><th>Last hit</th><th></th></tr></thead><tbody id="tokrows"></tbody></table></div></div>
+
+<div id="t-identity" class="tab single"><div class="panel"><h2>Honey users</h2>
+ <p class="mut">Any login attempt using one of these names (on the decoy, or reported from Active Directory) raises a critical alert.</p>
+ <div class="acts"><input id="hu" placeholder="e.g. svc-backup-admin" maxlength="40"><input id="hn" placeholder="Note (optional)" maxlength="120"><button class="admin" id="hadd">Add</button></div>
+ <table><tbody id="hrows"></tbody></table></div>
+ <div class="panel"><h2>Connect real Active Directory</h2><pre>1. Create a disabled-looking but enabled account, e.g. svc-backup-admin, with a long random password and no real privileges.
+2. Audit logon failures and Kerberos events on your domain controllers (4625, 4624, 4768, 4769, 4776).
+3. Forward events for that account to:  POST /api/ingest/ad   header X-Ingest-Key
+   body {"event_id":4625,"target_user":"CORP\\svc-backup-admin","source_ip":"10.0.0.5","host":"DC01"}</pre></div></div>
+
+<div id="t-fleet" class="tab single"><div class="panel"><h2>Decoy fleet</h2><div class="acts"><button class="admin" id="rebuild">Burn and rebuild decoy now</button><span class="mut" id="backend"></span></div>
+ <table><thead><tr><th>#</th><th>Status</th><th>Seed</th><th>IP</th><th>Created</th><th>Why replaced</th></tr></thead><tbody id="drows"></tbody></table></div>
+ <div class="panel"><h2>Integrations</h2><div id="integ"></div></div></div>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+// All attacker-controlled data goes in with textContent, never innerHTML.
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+const COL={Critical:'var(--c)',High:'var(--h)',Medium:'var(--m)',Low:'var(--l)'};
+let ROLE='analyst';
+async function api(u,o={}){const r=await fetch(u,{...o,headers:{'Content-Type':'application/json','X-Requested-With':'decoyx',...(o.headers||{})}});
+ if(r.status===401){location='/login';return}const j=await r.json().catch(()=>({}));if(!r.ok&&j.error)alert(j.error);return j}
+const post=(u,b)=>api(u,{method:'POST',body:JSON.stringify(b||{})});
+function tbl(body,rows){body.replaceChildren();rows.forEach(cells=>{const tr=el('tr');cells.forEach(c=>{const td=el('td');c instanceof Node?td.append(c):td.textContent=c;tr.append(td)});body.append(tr)})}
+function btn(t,fn,cls){const b=el('button',cls||'ghost',t);b.onclick=fn;return b}
+
+$('nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===e.target));
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+t));refresh()};
+
+async function refresh(){
+ const [ev,st,rc]=await Promise.all([api('/api/events?limit=60'),api('/api/stats'),api('/api/recommendations')]);
+ if(!ev)return;renderKpis(st);renderFeed(ev);renderSide(st);renderRecs(rc);
+ if($('t-tokens').classList.contains('on'))loadTokens();
+ if($('t-identity').classList.contains('on'))loadHoney();
+ if($('t-fleet').classList.contains('on'))loadFleet();
+}
+function renderKpis(s){const k=$('kpis');k.replaceChildren();
+ [['Events',s.total],['Critical',s.severity.Critical],['High',s.severity.High],['Canary and honey hits',s.canary_hits]].forEach(([l,v])=>{const d=el('div','kpi');d.append(el('b','',v),el('span','',l));k.append(d)})}
+function renderFeed(list){const b=$('feed');b.replaceChildren();$('feedEmpty').style.display=list.length?'none':'block';
+ list.forEach(e=>{const tr=el('tr','row');tr.tabIndex=0;[e.ts.slice(11,19),e.source,e.asset,e.event_type.replace('_',' '),e.score].forEach(t=>tr.append(el('td','',t)));
+  const td=el('td');td.append(el('span','sev '+e.severity,e.severity));tr.append(td);tr.onclick=()=>openDetail(e.id);tr.onkeydown=k=>{if(k.key==='Enter')openDetail(e.id)};b.append(tr)})}
+function renderSide(s){const sev=$('sev');sev.replaceChildren();const mx=Math.max(1,...Object.values(s.severity));
+ ['Critical','High','Medium','Low'].forEach(n=>{const r=el('div','bar');const i=el('i');i.style.width=(s.severity[n]/mx*160)+'px';i.style.background=COL[n];r.append(el('span','',n),i,el('span','',s.severity[n]));sev.append(r)});
+ const tl=$('tl');tl.replaceChildren();const m=Math.max(1,...s.timeline.map(t=>t.n));s.timeline.forEach(t=>{const d=el('div');d.style.height=(t.n/m*100)+'%';d.title=t.minute+' UTC: '+t.n;tl.append(d)});
+ const top=$('top');top.replaceChildren();if(!s.top_sources.length)top.append(el('div','empty','No sources yet'));
+ s.top_sources.forEach(x=>{const r=el('div','bar');r.append(el('span','',x.source),el('span','',x.n+' events, peak '+x.max_score));top.append(r)})}
+function renderRecs(list){const box=$('recs');box.replaceChildren();if(!list.length){box.append(el('div','empty','Nothing to review. Sources scoring 65 or higher appear here.'));return}
+ list.forEach(r=>{const d=el('div','rec');d.append(el('b','',r.source+'  ('+r.status+')'),el('div','mut',r.reason),el('pre','',r.ufw+'\n'+r.iptables));
+  if(r.status==='pending'&&ROLE==='admin'){const a=el('div','acts');a.append(btn('Approve rule',async()=>{await post('/api/recommendations/'+r.id+'/review',{decision:'approve'});refresh()},''),
+   btn('Reject',async()=>{await post('/api/recommendations/'+r.id+'/review',{decision:'reject'});refresh()}),el('span','mut','Approving does not change any firewall.'));d.append(a)}
+  box.append(d)})}
+async function openDetail(id){
+ const e=await api('/api/events/'+id);const sess=await api('/api/sessions/'+encodeURIComponent(e.source));const p=$('detail');p.replaceChildren(el('h2','','Incident detail'));
+ const head=el('div');head.append(el('span','sev '+e.severity,e.severity+' '+e.score),el('span','mut','  '+e.asset+' from '+e.source+' at '+e.ts));p.append(head);
+ if(e.canary_id)p.append(el('div','','Canary ID: '+e.canary_id));
+ const g=el('div','grid2'),pr=el('div','profile'),it=el('div','profile');
+ pr.append(el('b','','Attacker profile: '+e.profile.label+(e.profile.confidence?' ('+Math.round(e.profile.confidence*100)+'% confidence)':'')));e.profile.evidence.forEach(x=>pr.append(el('div','mut','• '+x)));
+ it.append(el('b','','Threat intel'));
+ if(!e.intel)it.append(el('div','mut','No enrichment (private address or no API keys set).'));else{const i=e.intel;
+  [['Country',i.country],['ISP / org',i.isp||i.org],['ASN',i.asn],['Reputation (AbuseIPDB)',i.abuse_score!=null?i.abuse_score+'%':null],['VirusTotal malicious',i.vt_malicious],['Open ports',(i.ports||[]).join(', ')]].forEach(([k,v])=>{if(v)it.append(el('div','',k+': '+v))});
+  if(i.demo)it.append(el('div','mut','Sample data for the demo address.'))}
+ g.append(pr,it);p.append(g,el('h2','','Why this score'));e.factors.forEach(f=>p.append(el('div','','+'+f.points+'  '+f.label)));
+ p.append(el('h2','','Raw details'),el('pre','',JSON.stringify(e.details,null,2)),el('h2','','Investigation history'));
+ e.history.forEach(h=>p.append(el('div','mut',h.ts.slice(11,19)+'  '+h.action+'  '+(h.note||'')+(h.actor&&h.actor!=='system'?'  by '+h.actor:''))));
+ p.append(el('h2','','Session replay ('+sess.length+' events from this source)'));const box=el('div');p.append(box);
+ const draw=n=>{box.replaceChildren();sess.slice(0,n).forEach((s,i)=>{const d=el('div','step'+(i===n-1?' cur':''));d.append(el('b','',s.ts.slice(11,19)+'  '+s.event_type.replace('_',' ')+'  '),el('span','mut',Object.values(s.details).join(' | ')));box.append(d)})};
+ draw(sess.length);p.append(btn('Replay session',()=>{let n=0;const t=setInterval(()=>{draw(++n);if(n>=sess.length)clearInterval(t)},700)}));p.scrollIntoView({behavior:'smooth',block:'nearest'})}
+
+async function loadTokens(){const t=await api('/api/tokens');tbl($('tokrows'),t.map(x=>[x.label,x.kind,x.hits,x.last_hit?x.last_hit.slice(0,19).replace('T',' '):'never',
+ (()=>{const d=el('div','acts');d.append(btn(x.kind==='web'||x.kind==='apikey'?'Show':'Download',async()=>{if(x.kind==='web'||x.kind==='apikey'){prompt('Copy this value',x.value)}else location='/api/tokens/'+x.id+'/download'}),
+  ...(ROLE==='admin'?[btn('Delete',async()=>{if(confirm('Delete token?')){await api('/api/tokens/'+x.id,{method:'DELETE'});loadTokens()}})]:[]));return d})()]))}
+$('tmake').onclick=async()=>{if(!$('tl2').value.trim())return;await post('/api/tokens',{kind:$('tk').value,label:$('tl2').value});$('tl2').value='';loadTokens()};
+async function loadHoney(){const h=await api('/api/honeyusers');tbl($('hrows'),h.map(x=>[x.username,x.note||'',ROLE==='admin'?btn('Remove',async()=>{await api('/api/honeyusers/'+x.id,{method:'DELETE'});loadHoney()}):'']))}
+$('hadd').onclick=async()=>{await post('/api/honeyusers',{username:$('hu').value,note:$('hn').value});$('hu').value=$('hn').value='';loadHoney()};
+async function loadFleet(){const [d,i]=await Promise.all([api('/api/decoys'),api('/api/integrations')]);
+ $('backend').textContent='Backend: '+i.lifecycle_backend+(i.lifecycle_backend==='noop'?' (records the rebuild only; set LIFECYCLE_BACKEND=docker to act)':'');
+ tbl($('drows'),d.map(x=>[x.id,x.status,x.seed,x.ip||'auto',x.created_ts.slice(0,19).replace('T',' '),x.reason||'']));
+ const box=$('integ');box.replaceChildren();Object.entries(i).filter(([k])=>k!=='lifecycle_backend').forEach(([k,v])=>box.append(el('span','chip'+(v?' yes':''),k.replace(/_/g,' ')+(v?': on':': off'))))}
+$('rebuild').onclick=async()=>{if(confirm('Destroy the current decoy and start a clean one?')){await post('/api/decoys/rebuild');loadFleet()}};
+
+$('sim').onclick=async()=>{$('sim').disabled=true;await post('/api/simulate',{scenario:$('scn').value});setTimeout(()=>$('sim').disabled=false,$('scn').value==='bot'?6000:62000)};
+$('out').onclick=async()=>{await post('/api/logout');location='/login'};
+function live(on){$('dot').className='dot'+(on?' on':'');$('live').textContent=on?'live':'polling'}
+(async()=>{const me=await api('/api/me');if(!me)return;ROLE=me.role;$('who').textContent=me.user+' ('+me.role+')';
+ if(ROLE!=='admin')document.querySelectorAll('.admin,#scn').forEach(x=>x.style.display='none');
+ if(window.io){const s=io();s.on('connect',()=>live(true));s.on('disconnect',()=>live(false));['new_event','new_recommendation','intel'].forEach(n=>s.on(n,refresh))}else live(false);
+ setInterval(refresh,4000);refresh()})();
+</script></body></html>
